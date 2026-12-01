@@ -1,39 +1,41 @@
 /* Prestige Chart: dark stone + gold. */
 :root {
   --bg: #0c0a09; --panel: #151311; --panel2: #1c1917; --line: #292524; --line2: #44403c;
-  --ink: #e7e5e4; --mute: #a8a29e; --dim: #78716c; --gold: #d4a73a; --gold-ink: #0c0a09;
+  --ink: #e7e5e4; --mute: #a8a29e; --dim: #928a83; --gold: #d4a73a; --gold-ink: #0c0a09;
   --up: #26a69a; --down: #ef5350; --blue: #2196f3;
-  --top: 48px; --bottom: 56px; --tools: 44px;
+  --top: 50px; --bottom: 56px; --tools: 50px;
   color-scheme: dark;
 }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; }
-button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+html, body { margin: 0; height: 100%; overflow: hidden; width: 100%; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+#app, .sheet, .toast { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input { -webkit-user-select: text; user-select: text; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 input, select { font: inherit; color: var(--ink); background: var(--panel2); border: 1px solid var(--line2); border-radius: 8px; padding: 10px 12px; font-size: 16px; width: 100%; }
 [hidden] { display: none !important; }
 
-#app { display: flex; flex-direction: column; height: 100dvh; padding-top: env(safe-area-inset-top); }
+#app { overflow: hidden; display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding-top: env(safe-area-inset-top); }
 
 /* top bar */
 .top { height: var(--top); flex: none; display: flex; align-items: center; gap: 4px; padding: 0 6px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .brand { border-radius: 6px; margin: 0 2px; flex: none; }
-.sym { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 8px; font-weight: 700; letter-spacing: .2px; }
+.sym { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 10px; border-radius: 8px; font-weight: 700; letter-spacing: .2px; }
 .sym:hover, .tb:hover { background: var(--panel2); }
-.tb { height: 36px; min-width: 36px; padding: 0 8px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: var(--ink); font-weight: 600; font-size: 14px; flex: none; }
-.tb.icon { padding: 0; width: 40px; }
+.tb { height: 44px; min-width: 44px; padding: 0 8px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: var(--ink); font-weight: 600; font-size: 14px; flex: none; }
+.tb.icon { padding: 0; width: 44px; }
 .tb.on { color: var(--gold); }
 .tfs { display: none; gap: 2px; }
-.tfs button { height: 32px; padding: 0 9px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--mute); }
+.tfs button { height: 36px; padding: 0 9px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--mute); }
 .tfs button[aria-pressed="true"] { color: var(--gold); background: var(--panel2); }
 .grow { flex: 1; }
 
 main { flex: 1; min-height: 0; display: flex; position: relative; }
 
 /* drawing tools */
-.tools { width: var(--tools); flex: none; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; overflow-y: auto; scrollbar-width: none; }
+.tools { width: var(--tools); flex: none; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 16px; overflow-y: auto; scrollbar-width: none; }
 .tools::-webkit-scrollbar { display: none; }
-.tools button { width: 38px; height: 38px; flex: none; border-radius: 8px; display: grid; place-items: center; color: var(--mute); }
+.tools button { width: 44px; height: 44px; flex: none; border-radius: 8px; display: grid; place-items: center; color: var(--mute); }
 .tools button:hover { background: var(--panel2); color: var(--ink); }
 .tools button[aria-pressed="true"] { background: var(--gold); color: var(--gold-ink); }
 .tools hr { width: 26px; border: 0; border-top: 1px solid var(--line); margin: 4px 0; flex: none; }
@@ -61,10 +63,12 @@ main { flex: 1; min-height: 0; display: flex; position: relative; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* selected drawing bar */
-.selbar { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
-.selbar .sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--panel2); outline: 1px solid var(--line2); }
+.selbar { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.5); max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; }
+.selbar::-webkit-scrollbar { display: none; }
+.selbar > * { flex: none; }
+.selbar .sw { width: 30px; height: 30px; margin: 4px; border-radius: 50%; border: 2px solid var(--panel2); outline: 1px solid var(--line2); }
 .selbar .sw[aria-pressed="true"] { outline: 2px solid var(--ink); }
-.selbar .b { height: 34px; min-width: 34px; padding: 0 8px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+.selbar .b { height: 40px; min-width: 40px; padding: 0 8px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
 .selbar .b:hover { background: var(--line); }
 .selbar .sep { width: 1px; height: 22px; background: var(--line2); margin: 0 2px; }
 
@@ -147,4 +151,6 @@ body[data-view="wl"] .side-tabs, body[data-view="al"] .side-tabs { display: none
   body[data-view] .side { position: static; width: 300px; border-left: 1px solid var(--line); }
   body[data-view] .side-tabs { display: flex; }
 }
+@media (max-width: 380px) { .brand { display: none; } .top { gap: 0; padding: 0 2px; } .tb.icon { width: 40px; } .sym { padding: 0 6px; } }
+@media (orientation: landscape) and (max-height: 500px) { :root { --top: 44px; --bottom: 48px; } .bottom button span { display: none; } }
 @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } .toast { transition: none; } .spinner { animation-duration: 2s; } }

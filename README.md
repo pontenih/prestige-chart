@@ -9,3 +9,7 @@ Aplikasi chart trading untuk komunitas Prestige Pips. Dibuka di browser HP atau 
 - Watchlist dengan harga live
 
 Chart memakai [TradingView Lightweight Charts™](https://www.tradingview.com/lightweight-charts/) (Apache-2.0, lihat `js/lib/LIGHTWEIGHT-CHARTS-LICENSE`). Bukan saran keuangan.
+
+## Kompatibilitas
+
+Diuji otomatis di Chromium (Chrome, Edge, Samsung Internet, Opera), Firefox, dan WebKit (Safari iPhone/iPad/Mac), pada ukuran HP 360 px, HP 412 px, HP mendatar, tablet, dan desktop. Bisa dipasang sebagai aplikasi (PWA) dari menu browser.

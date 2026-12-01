@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=4">
+<link rel="stylesheet" href="css/app.css?v=6">
 </head>
 <body>
 <div id="app">
@@ -74,7 +74,9 @@
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<noscript><p style="padding:20px;color:#e7e5e4">Prestige Chart butuh JavaScript. Aktifkan JavaScript di browser lalu muat ulang.</p></noscript>
+<script nomodule>document.body.innerHTML='<p style="padding:20px;color:#e7e5e4;font-family:sans-serif">Browser ini terlalu lama untuk Prestige Chart. Perbarui Chrome, Safari, Firefox, atau Edge ke versi terbaru.</p>';</script>
 <script src="js/lib/lightweight-charts.standalone.production.js"></script>
-<script type="module" src="js/app.js?v=4"></script>
+<script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

@@ -40,10 +40,26 @@ export class DrawingLayer {
     new ResizeObserver(() => this.render()).observe(this.host);
     this.chart.timeScale().subscribeVisibleLogicalRangeChange(() => this.render());
     this.chart.subscribeCrosshairMove(() => this.render());
+    this.watch();
+  }
+
+  // Repaint whenever the price or time scale moves (dragging the axis, autoscale on new prices),
+  // which the chart does not report as an event.
+  watch() {
+    const loop = () => {
+      requestAnimationFrame(loop);
+      if (!this.series || document.hidden) return;
+      const bars = this.bars();
+      if (!bars.length) return;
+      const last = bars[bars.length - 1];
+      const sig = `${this.series.priceToCoordinate(last.close)}|${this.series.priceToCoordinate(last.close * 1.01)}|${this.chart.timeScale().logicalToCoordinate(0)}|${this.host.clientWidth}x${this.host.clientHeight}`;
+      if (sig !== this._sig) { this._sig = sig; this.paint(); this.onFrame?.(); }
+    };
+    requestAnimationFrame(loop);
   }
 
   // ---- persistence ------------------------------------------------------------------------
-  load(list) { this.items = Array.isArray(list) ? list : []; this.selected = null; this.draft = null; this.undoStack = []; this.render(); }
+  load(list) { this.items = Array.isArray(list) ? list : []; this.selected = null; this.draft = null; this.measure = null; this.undoStack = []; this.onSelect?.(null); this.render(); }
   snapshot() { this.undoStack.push(JSON.stringify(this.items)); if (this.undoStack.length > 60) this.undoStack.shift(); }
   undo() {
     const prev = this.undoStack.pop();
@@ -152,6 +168,7 @@ export class DrawingLayer {
 
   down(e) {
     if (e.button > 0) return;
+    if (!e.isPrimary) { this.capturing = false; this.drag = null; return; } // second finger: let the chart pinch
     const { x, y } = this.local(e);
     if (!this.inPane(x, y)) return;
     this.downAt = { x, y, time: Date.now() };
@@ -234,7 +251,7 @@ export class DrawingLayer {
     if (!this.capturing) return;
     setTimeout(() => { this.capturing = false; }, 0);
     if (!dr) return;
-    if (dr.kind === 'measure') { this.measure.live = false; this.render(); return; }
+    if (dr.kind === 'measure') { this.measure.live = false; this.tool = 'cursor'; this.onToolEnd?.(); this.render(); return; }
     if (dr.kind === 'draft') {
       const { x, y } = this.local(e);
       const tapped = this.downAt && Math.hypot(x - this.downAt.x, y - this.downAt.y) < 8;

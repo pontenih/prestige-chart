@@ -2,7 +2,7 @@
 // Twelve Data (visitor's free key) for forex/index/stock history, and Yahoo's
 // public price stream for their live ticks.
 
-import { TF } from './symbols.js?v=4';
+import { TF } from './symbols.js?v=6';
 
 const OKX_REST = 'https://www.okx.com';
 const OKX_WS_BUSINESS = 'wss://ws.okx.com:8443/ws/v5/business';
@@ -271,7 +271,7 @@ function withFallback(startWs, poll, every) {
     if (Date.now() - lastWs > 8000) { try { await poll(); } catch {} }
     if (!stopped) timer = setTimeout(tick, every);
   };
-  timer = setTimeout(tick, 5000);
+  timer = setTimeout(tick, 3000);
   return () => { stopped = true; clearTimeout(timer); unWs(); };
 }
 

@@ -1,7 +1,7 @@
-import { SYMBOLS, BY_ID, TIMEFRAMES, TF, DEFAULT_WATCHLIST } from './symbols.js?v=4';
-import { history, older, subscribeBars, subscribeQuote, getTdKey, setTdKey, sourceLabel, bucket } from './data.js?v=4';
-import { DrawingLayer, TOOLS } from './drawings.js?v=4';
-import { Alerts, CONDS, beep, unlockAudio, askNotify, notify } from './alerts.js?v=4';
+import { SYMBOLS, BY_ID, TIMEFRAMES, TF, DEFAULT_WATCHLIST } from './symbols.js?v=6';
+import { history, older, subscribeBars, subscribeQuote, getTdKey, setTdKey, sourceLabel, bucket } from './data.js?v=6';
+import { DrawingLayer, TOOLS } from './drawings.js?v=6';
+import { Alerts, CONDS, beep, unlockAudio, askNotify, notify } from './alerts.js?v=6';
 
 const LW = window.LightweightCharts;
 const $ = (s, el = document) => el.querySelector(s);
@@ -234,6 +234,7 @@ layer = new DrawingLayer({
   askText: (initial, cb) => askText(initial, cb),
 });
 layer.magnet = state.magnet;
+layer.onFrame = () => paintCountdown();
 
 // ---- loading ----------------------------------------------------------------------------------------------------
 const notice = $('#notice');
@@ -272,6 +273,7 @@ async function load() {
     requestAnimationFrame(paintCountdown);
     document.title = `${s.id} ${fmt(bars[n - 1]?.close)} · Prestige Chart`;
     unsubLive = subscribeBars(s, state.tf, (u) => onLive(u, token));
+    resubQuote(s.id);
   } catch (e) {
     if (token !== loadToken) return;
     showError(e);
@@ -481,6 +483,7 @@ function alertSheet(price) {
     const v = parseFloat($('#alPrice', body).value.replace(',', '.'));
     if (!Number.isFinite(v)) { toast('Isi harga yang valid'); return; }
     alerts.add({ sym: s.id, price: v, cond: $('#alCond', body).value, msg: $('#alMsg', body).value.trim() });
+    alerts.seed(s.id, quotes[s.id]?.price ?? bars[bars.length - 1]?.close);
     closeSheet();
     const perm = await askNotify();
     toast(`Alert ${s.id} di ${fmt(v, s.dp)} dibuat${perm === 'granted' ? '' : ' (izinkan notifikasi supaya muncul di layar)'}`);
@@ -523,6 +526,12 @@ function syncQuotes() {
     quoteSubs.set(id, subscribeQuote(s, (q) => { quotes[id] = q; paintQuote(id); }));
   }
 }
+function resubQuote(id) {
+  const un = quoteSubs.get(id);
+  if (!un) return;
+  un();
+  quoteSubs.set(id, subscribeQuote(BY_ID[id], (q) => { quotes[id] = q; paintQuote(id); }));
+}
 function paintQuote(id) {
   const q = quotes[id];
   const row = sideBody.querySelector(`[data-row="${id}"]`);
@@ -561,6 +570,8 @@ sideBody.addEventListener('pointerdown', (e) => {
   pressTimer = setTimeout(() => { pressTimer = null; confirmSheet(`Hapus ${r.dataset.open}?`, 'Simbol akan dihapus dari watchlist.', 'Hapus', () => toggleWatch(r.dataset.open)); }, 550);
 });
 sideBody.addEventListener('pointerup', () => clearTimeout(pressTimer));
+sideBody.addEventListener('contextmenu', (e) => e.preventDefault());
+host.addEventListener('contextmenu', (e) => e.preventDefault());
 sideBody.addEventListener('pointerleave', () => clearTimeout(pressTimer));
 sideBody.addEventListener('click', (e) => {
   const o = e.target.closest('[data-open]');
@@ -624,6 +635,11 @@ document.addEventListener('visibilitychange', () => {
   else if (hiddenAt && Date.now() - hiddenAt > 30000) load();
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+let errShown = 0;
+const showErr = () => { if (Date.now() - errShown > 10000) { errShown = Date.now(); toast('Ada kesalahan kecil. Kalau chart aneh, tutup lalu buka lagi aplikasinya.'); } };
+window.addEventListener('error', showErr);
+window.addEventListener('unhandledrejection', showErr);
 
 // ---- start --------------------------------------------------------------------------------------------------------------------------------
 renderTools();

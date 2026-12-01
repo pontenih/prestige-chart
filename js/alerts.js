@@ -1,7 +1,7 @@
 // Price alerts, checked against live quotes while the app is open.
 
-import { BY_ID } from './symbols.js?v=4';
-import { subscribeQuote } from './data.js?v=4';
+import { BY_ID } from './symbols.js?v=6';
+import { subscribeQuote } from './data.js?v=6';
 
 const KEY = 'pc.alerts';
 const LOG_KEY = 'pc.alertlog';
@@ -24,6 +24,8 @@ export class Alerts {
     this.list.unshift({ id: Date.now().toString(36), active: true, created: Date.now(), cond: 'cross', ...a });
     this.persist();
   }
+  /** Seed the last known price so a crossing right after creation is not missed. */
+  seed(sym, price) { const s = this.subs.get(sym); if (s && s.last == null && Number.isFinite(price)) s.last = price; }
   remove(id) { this.list = this.list.filter((a) => a.id !== id); this.persist(); }
   toggle(id) { const a = this.list.find((x) => x.id === id); if (a) { a.active = !a.active; this.persist(); } }
   forSymbol(sym) { return this.list.filter((a) => a.sym === sym && a.active); }
