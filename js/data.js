@@ -12,8 +12,8 @@ const BN_WS = 'wss://data-stream.binance.vision/ws';
 const TD_REST = 'https://api.twelvedata.com';
 const YF_WS = 'wss://streamer.finance.yahoo.com/?version=2';
 
-const OKX_BAR = { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1H', '4h': '4H', '1D': '1Dutc', '1W': '1Wutc' };
-const BN_INT = { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w' };
+const OKX_BAR = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1H', '4h': '4H', '1D': '1Dutc', '1W': '1Wutc' };
+const BN_INT = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w' };
 const TD_INT = { '1m': '1min', '5m': '5min', '15m': '15min', '30m': '30min', '1h': '1h', '4h': '4h', '1D': '1day', '1W': '1week' };
 
 export class DataError extends Error {
@@ -68,7 +68,7 @@ export function sourceLabel(sym) {
 
 // ---- OKX -----------------------------------------------------------------------
 const okxRow = (k) => ({ time: Math.floor(+k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: num(k[5]) });
-async function okxHistory(inst, tf, before) {
+async function okxHistory(inst, tf, before, pages = 1) {
   const bar = OKX_BAR[tf];
   if (before) {
     const j = await getJson(`${OKX_REST}/api/v5/market/history-candles?instId=${inst}&bar=${bar}&after=${before * 1000}&limit=100`);
@@ -78,12 +78,15 @@ async function okxHistory(inst, tf, before) {
   const j = await getJson(`${OKX_REST}/api/v5/market/candles?instId=${inst}&bar=${bar}&limit=300`);
   if (j.code !== '0') throw new DataError(j.msg || 'OKX error');
   let bars = j.data.map(okxRow);
-  // one extra page so the chart opens with plenty of history
-  try {
-    const oldest = Math.min(...bars.map((b) => b.time));
-    const j2 = await getJson(`${OKX_REST}/api/v5/market/history-candles?instId=${inst}&bar=${bar}&after=${oldest * 1000}&limit=100`);
-    if (j2.code === '0') bars = bars.concat(j2.data.map(okxRow));
-  } catch {}
+  // extra pages so the chart opens with plenty of history
+  for (let i = 0; i < pages; i++) {
+    try {
+      const oldest = Math.min(...bars.map((b) => b.time));
+      const j2 = await getJson(`${OKX_REST}/api/v5/market/history-candles?instId=${inst}&bar=${bar}&after=${oldest * 1000}&limit=100`);
+      if (j2.code !== '0' || !j2.data.length) break;
+      bars = bars.concat(j2.data.map(okxRow));
+    } catch { break; }
+  }
   return sortDedupe(bars);
 }
 
@@ -260,31 +263,57 @@ class YahooSocket {
 const yf = new YahooSocket();
 
 // ---- public API ----------------------------------------------------------------------
+// Timeframes a source lacks (2m everywhere, 3m on Twelve Data) are built from 1m bars.
+function nativeTf(src, tf) {
+  if (src === 'okx') return OKX_BAR[tf] ? tf : '1m';
+  if (src === 'binance') return BN_INT[tf] ? tf : '1m';
+  return TD_INT[tf] ? tf : '1m';
+}
+function aggregate(bars, tf) {
+  const out = [];
+  for (const b of bars) {
+    const t = bucket(b.time, tf);
+    const last = out[out.length - 1];
+    if (last && last.time === t) {
+      last.high = Math.max(last.high, b.high);
+      last.low = Math.min(last.low, b.low);
+      last.close = b.close;
+      last.volume += b.volume || 0;
+    } else out.push({ time: t, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume || 0 });
+  }
+  return out;
+}
+async function fetchBars(r, tf, before) {
+  const base = nativeTf(r.src, tf);
+  const agg = base !== tf;
+  let bars;
+  if (r.src === 'okx') bars = await okxHistory(r.okx, base, before, agg ? 4 : 1);
+  else if (r.src === 'binance') bars = await bnHistory(r.bn, base, before);
+  else bars = await tdHistory(r.td, base, before);
+  return agg ? aggregate(bars, tf) : bars;
+}
+
 export async function history(sym, tf) {
   const r = routeOf(sym);
-  if (r.src === 'okx') {
-    try { return await okxHistory(r.okx, tf); } catch (e) {
-      if (sym.fallback && e.kind === 'net') { route[sym.id] = sym.fallback; return history(sym, tf); }
-      throw e;
-    }
+  try { return await fetchBars(r, tf); } catch (e) {
+    if (r.src === 'okx' && sym.fallback && e.kind === 'net') { route[sym.id] = sym.fallback; return history(sym, tf); }
+    throw e;
   }
-  if (r.src === 'binance') return bnHistory(r.bn, tf);
-  return tdHistory(r.td, tf);
 }
 
 export async function older(sym, tf, before) {
-  const r = routeOf(sym);
-  if (r.src === 'okx') return okxHistory(r.okx, tf, before);
-  if (r.src === 'binance') return bnHistory(r.bn, tf, before);
-  return tdHistory(r.td, tf, before);
+  return fetchBars(routeOf(sym), tf, before);
 }
 
-/** Live bars for the chart. onBar gets {time, open, high, low, close, volume}. */
+/** Live bars for the chart. onBar gets {time, open, high, low, close, volume}; merge:true means
+ *  the update only covers part of the bar (built from 1m bars) and must be merged into it. */
 export function subscribeBars(sym, tf, onBar) {
   const r = routeOf(sym);
-  if (r.src === 'okx') return okxBiz.sub({ channel: `candle${OKX_BAR[tf]}`, instId: r.okx }, (d) => onBar(okxRow(d)));
+  const base = nativeTf(r.src, tf);
+  const wrap = (b) => (base === tf ? b : { ...b, time: bucket(b.time, tf), merge: true });
+  if (r.src === 'okx') return okxBiz.sub({ channel: `candle${OKX_BAR[base]}`, instId: r.okx }, (d) => onBar(wrap(okxRow(d))));
   if (r.src === 'binance') {
-    return bn.sub(`${r.bn.toLowerCase()}@kline_${BN_INT[tf]}`, (m) => onBar({ time: Math.floor(m.k.t / 1000), open: +m.k.o, high: +m.k.h, low: +m.k.l, close: +m.k.c, volume: +m.k.v }));
+    return bn.sub(`${r.bn.toLowerCase()}@kline_${BN_INT[base]}`, (m) => onBar(wrap({ time: Math.floor(m.k.t / 1000), open: +m.k.o, high: +m.k.h, low: +m.k.l, close: +m.k.c, volume: +m.k.v })));
   }
   // Yahoo ticks build the forming bar; the caller merges with its last bar.
   return yf.sub(r.yf, (t) => onBar({ tick: true, time: bucket(Math.floor(t.time / 1000), tf), price: t.price }));

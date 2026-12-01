@@ -148,6 +148,11 @@ function onLive(u, token) {
     if (u.time > last.time) bars.push({ time: u.time, open: u.price, high: u.price, low: u.price, close: u.price, volume: 0 });
     else if (u.time === last.time) { last.high = Math.max(last.high, u.price); last.low = Math.min(last.low, u.price); last.close = u.price; }
     else return;
+  } else if (u.merge) {
+    // part of a 2m/3m bar built from 1m bars: widen the bar instead of replacing it
+    if (u.time > last.time) bars.push({ time: u.time, open: u.open, high: u.high, low: u.low, close: u.close, volume: u.volume });
+    else if (u.time === last.time) { last.high = Math.max(last.high, u.high); last.low = Math.min(last.low, u.low); last.close = u.close; }
+    else return;
   } else {
     if (u.time < last.time) return;
     if (u.time === last.time) bars[bars.length - 1] = u; else bars.push(u);

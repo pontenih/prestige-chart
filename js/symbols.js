@@ -41,6 +41,8 @@ export const BY_ID = Object.fromEntries(SYMBOLS.map((s) => [s.id, s]));
 
 export const TIMEFRAMES = [
   { id: '1m', label: '1m', sec: 60 },
+  { id: '2m', label: '2m', sec: 120 },
+  { id: '3m', label: '3m', sec: 180 },
   { id: '5m', label: '5m', sec: 300 },
   { id: '15m', label: '15m', sec: 900 },
   { id: '30m', label: '30m', sec: 1800 },

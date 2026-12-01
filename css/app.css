@@ -110,7 +110,7 @@ main { flex: 1; min-height: 0; display: flex; position: relative; }
 .sheet-head h3 { margin: 0; font-size: 17px; flex: 1; }
 .sheet-body { overflow-y: auto; padding: 0 16px 16px; display: grid; gap: 12px; align-content: start; }
 .sheet .close { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--mute); }
-.grid-tf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.grid-tf { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .grid-tf button { height: 46px; border-radius: 10px; background: var(--panel2); font-weight: 700; }
 .grid-tf button[aria-pressed="true"] { background: var(--gold); color: var(--gold-ink); }
 .list button.item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); text-align: left; }
