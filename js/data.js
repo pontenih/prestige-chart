@@ -2,7 +2,7 @@
 // Twelve Data (visitor's free key) for forex/index/stock history, and Yahoo's
 // public price stream for their live ticks.
 
-import { TF } from './symbols.js?v=3';
+import { TF } from './symbols.js?v=4';
 
 const OKX_REST = 'https://www.okx.com';
 const OKX_WS_BUSINESS = 'wss://ws.okx.com:8443/ws/v5/business';
@@ -262,6 +262,19 @@ class YahooSocket {
 }
 const yf = new YahooSocket();
 
+// Some networks drop exchange WebSockets. When a stream stays silent, poll the REST API instead.
+function withFallback(startWs, poll, every) {
+  let lastWs = 0, timer = 0, stopped = false;
+  const unWs = startWs(() => { lastWs = Date.now(); });
+  const tick = async () => {
+    if (stopped) return;
+    if (Date.now() - lastWs > 8000) { try { await poll(); } catch {} }
+    if (!stopped) timer = setTimeout(tick, every);
+  };
+  timer = setTimeout(tick, 5000);
+  return () => { stopped = true; clearTimeout(timer); unWs(); };
+}
+
 // ---- public API ----------------------------------------------------------------------
 // Timeframes a source lacks (2m everywhere, 3m on Twelve Data) are built from 1m bars.
 function nativeTf(src, tf) {
@@ -311,9 +324,21 @@ export function subscribeBars(sym, tf, onBar) {
   const r = routeOf(sym);
   const base = nativeTf(r.src, tf);
   const wrap = (b) => (base === tf ? b : { ...b, time: bucket(b.time, tf), merge: true });
-  if (r.src === 'okx') return okxBiz.sub({ channel: `candle${OKX_BAR[base]}`, instId: r.okx }, (d) => onBar(wrap(okxRow(d))));
+  if (r.src === 'okx') {
+    return withFallback(
+      (mark) => okxBiz.sub({ channel: `candle${OKX_BAR[base]}`, instId: r.okx }, (d) => { mark(); onBar(wrap(okxRow(d))); }),
+      async () => {
+        const j = await getJson(`${OKX_REST}/api/v5/market/candles?instId=${r.okx}&bar=${OKX_BAR[base]}&limit=2`, 6000);
+        if (j.code === '0') for (const row of j.data.map(okxRow).reverse()) onBar(wrap(row));
+      }, 2000);
+  }
   if (r.src === 'binance') {
-    return bn.sub(`${r.bn.toLowerCase()}@kline_${BN_INT[base]}`, (m) => onBar(wrap({ time: Math.floor(m.k.t / 1000), open: +m.k.o, high: +m.k.h, low: +m.k.l, close: +m.k.c, volume: +m.k.v })));
+    return withFallback(
+      (mark) => bn.sub(`${r.bn.toLowerCase()}@kline_${BN_INT[base]}`, (m) => { mark(); onBar(wrap({ time: Math.floor(m.k.t / 1000), open: +m.k.o, high: +m.k.h, low: +m.k.l, close: +m.k.c, volume: +m.k.v })); }),
+      async () => {
+        const j = await getJson(`${BN_REST}/api/v3/klines?symbol=${r.bn}&interval=${BN_INT[base]}&limit=2`, 6000);
+        if (Array.isArray(j)) for (const row of j.map(bnRow)) onBar(wrap(row));
+      }, 2000);
   }
   // Yahoo ticks build the forming bar; the caller merges with its last bar.
   return yf.sub(r.yf, (t) => onBar({ tick: true, time: bucket(Math.floor(t.time / 1000), tf), price: t.price }));
@@ -322,17 +347,23 @@ export function subscribeBars(sym, tf, onBar) {
 /** Last price and change % since the day's open, for the watchlist and alerts. */
 export function subscribeQuote(sym, onQuote) {
   const r = routeOf(sym);
+  const pct = (last, open) => (open ? ((last - open) / open) * 100 : 0);
   if (r.src === 'okx') {
-    return okxPub.sub({ channel: 'tickers', instId: r.okx }, (d) => {
-      const last = +d.last, open = +d.sodUtc0 || +d.open24h;
-      onQuote({ price: last, chg: open ? ((last - open) / open) * 100 : 0 });
-    });
+    return withFallback(
+      (mark) => okxPub.sub({ channel: 'tickers', instId: r.okx }, (d) => { mark(); onQuote({ price: +d.last, chg: pct(+d.last, +d.sodUtc0 || +d.open24h) }); }),
+      async () => {
+        const j = await getJson(`${OKX_REST}/api/v5/market/ticker?instId=${r.okx}`, 6000);
+        const d = j.data?.[0];
+        if (d) onQuote({ price: +d.last, chg: pct(+d.last, +d.sodUtc0 || +d.open24h) });
+      }, 3000);
   }
   if (r.src === 'binance') {
-    return bn.sub(`${r.bn.toLowerCase()}@miniTicker`, (m) => {
-      const last = +m.c, open = +m.o;
-      onQuote({ price: last, chg: open ? ((last - open) / open) * 100 : 0 });
-    });
+    return withFallback(
+      (mark) => bn.sub(`${r.bn.toLowerCase()}@miniTicker`, (m) => { mark(); onQuote({ price: +m.c, chg: pct(+m.c, +m.o) }); }),
+      async () => {
+        const d = await getJson(`${BN_REST}/api/v3/ticker/24hr?symbol=${r.bn}&type=MINI`, 6000);
+        if (d?.lastPrice) onQuote({ price: +d.lastPrice, chg: pct(+d.lastPrice, +d.openPrice) });
+      }, 3000);
   }
   return yf.sub(r.yf, (t) => onQuote({ price: t.price, chg: t.chg }));
 }

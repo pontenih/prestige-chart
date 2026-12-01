@@ -51,6 +51,7 @@ main { flex: 1; min-height: 0; display: flex; position: relative; }
 .legend .live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--up); margin-right: 5px; vertical-align: 1px; }
 .legend .off::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--dim); margin-right: 5px; vertical-align: 1px; }
 .up { color: var(--up) !important; } .down { color: var(--down) !important; }
+.countdown { position: absolute; right: 0; z-index: 4; height: 17px; display: grid; place-items: center; font: 600 11px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; background: #a8832c; color: #0c0a09; pointer-events: none; }
 .tolast { position: absolute; right: 70px; bottom: 40px; z-index: 5; width: 36px; height: 36px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line2); display: grid; place-items: center; }
 .notice { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 24px; background: rgba(12,10,9,.86); }
 .notice .card { max-width: 360px; background: var(--panel); border: 1px solid var(--line2); border-radius: 14px; padding: 18px; display: grid; gap: 12px; }

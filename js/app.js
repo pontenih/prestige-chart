@@ -1,7 +1,7 @@
-import { SYMBOLS, BY_ID, TIMEFRAMES, TF, DEFAULT_WATCHLIST } from './symbols.js?v=3';
-import { history, older, subscribeBars, subscribeQuote, getTdKey, setTdKey, sourceLabel } from './data.js?v=3';
-import { DrawingLayer, TOOLS } from './drawings.js?v=3';
-import { Alerts, CONDS, beep, unlockAudio, askNotify, notify } from './alerts.js?v=3';
+import { SYMBOLS, BY_ID, TIMEFRAMES, TF, DEFAULT_WATCHLIST } from './symbols.js?v=4';
+import { history, older, subscribeBars, subscribeQuote, getTdKey, setTdKey, sourceLabel, bucket } from './data.js?v=4';
+import { DrawingLayer, TOOLS } from './drawings.js?v=4';
+import { Alerts, CONDS, beep, unlockAudio, askNotify, notify } from './alerts.js?v=4';
 
 const LW = window.LightweightCharts;
 const $ = (s, el = document) => el.querySelector(s);
@@ -139,7 +139,37 @@ function pushLast() {
   if (!hovering) renderLegend();
   document.title = `${state.sym} ${fmt(b.close)} · Prestige Chart`;
   layer.render();
+  paintCountdown();
 }
+
+// countdown to the candle close, under the last-price label (like TradingView)
+const cd = document.createElement('div');
+cd.className = 'countdown';
+cd.hidden = true;
+$('.chartwrap').appendChild(cd);
+const two = (n) => String(n).padStart(2, '0');
+function fmtLeft(s) {
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  if (d) return `${d}d ${two(h)}:${two(m)}`;
+  if (h) return `${two(h)}:${two(m)}:${two(sec)}`;
+  return `${two(m)}:${two(sec)}`;
+}
+function paintCountdown() {
+  const b = bars[bars.length - 1];
+  if (!b || !series || !notice.hidden) { cd.hidden = true; return; }
+  const sec = TF[state.tf].sec;
+  const now = Date.now() / 1000;
+  const left = Math.max(0, Math.floor(bucket(now, state.tf) + sec - now));
+  const y = series.priceToCoordinate(b.close);
+  const w = chart.priceScale('right').width();
+  const h = host.clientHeight - chart.timeScale().height();
+  if (y == null || w <= 0 || y < 0 || y > h - 20) { cd.hidden = true; return; }
+  cd.hidden = false;
+  cd.textContent = fmtLeft(left);
+  cd.style.width = `${w}px`;
+  cd.style.top = `${Math.round(y + 10)}px`;
+}
+setInterval(paintCountdown, 1000);
 
 function onLive(u, token) {
   if (token !== loadToken || !bars.length) return;
@@ -239,6 +269,7 @@ async function load() {
     const show = Math.max(40, Math.min(n, Math.round(host.clientWidth / 7)));
     chart.timeScale().setVisibleLogicalRange({ from: n - show, to: n + 8 });
     renderLegend();
+    requestAnimationFrame(paintCountdown);
     document.title = `${s.id} ${fmt(bars[n - 1]?.close)} · Prestige Chart`;
     unsubLive = subscribeBars(s, state.tf, (u) => onLive(u, token));
   } catch (e) {
@@ -264,6 +295,7 @@ function showError(e) {
 }
 
 chart.timeScale().subscribeVisibleLogicalRangeChange((r) => {
+  requestAnimationFrame(paintCountdown);
   if (!r || !bars.length) return;
   $('#toLast').hidden = r.to > bars.length - 2;
   if (r.from < 15 && !loadingOlder && !noMore) loadOlder();
