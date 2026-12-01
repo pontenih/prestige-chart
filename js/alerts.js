@@ -1,7 +1,7 @@
 // Price alerts, checked against live quotes while the app is open.
 
-import { BY_ID } from './symbols.js';
-import { subscribeQuote } from './data.js';
+import { BY_ID } from './symbols.js?v=3';
+import { subscribeQuote } from './data.js?v=3';
 
 const KEY = 'pc.alerts';
 const LOG_KEY = 'pc.alertlog';

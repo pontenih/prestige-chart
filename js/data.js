@@ -2,7 +2,7 @@
 // Twelve Data (visitor's free key) for forex/index/stock history, and Yahoo's
 // public price stream for their live ticks.
 
-import { TF } from './symbols.js';
+import { TF } from './symbols.js?v=3';
 
 const OKX_REST = 'https://www.okx.com';
 const OKX_WS_BUSINESS = 'wss://ws.okx.com:8443/ws/v5/business';

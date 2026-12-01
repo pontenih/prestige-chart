@@ -1,7 +1,7 @@
-import { SYMBOLS, BY_ID, TIMEFRAMES, TF, DEFAULT_WATCHLIST } from './symbols.js';
-import { history, older, subscribeBars, subscribeQuote, getTdKey, setTdKey, sourceLabel } from './data.js';
-import { DrawingLayer, TOOLS } from './drawings.js';
-import { Alerts, CONDS, beep, unlockAudio, askNotify, notify } from './alerts.js';
+import { SYMBOLS, BY_ID, TIMEFRAMES, TF, DEFAULT_WATCHLIST } from './symbols.js?v=3';
+import { history, older, subscribeBars, subscribeQuote, getTdKey, setTdKey, sourceLabel } from './data.js?v=3';
+import { DrawingLayer, TOOLS } from './drawings.js?v=3';
+import { Alerts, CONDS, beep, unlockAudio, askNotify, notify } from './alerts.js?v=3';
 
 const LW = window.LightweightCharts;
 const $ = (s, el = document) => el.querySelector(s);
